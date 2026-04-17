@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>정밀 오타 생성기</title>
+    <style>
+        :root { --primary: #4a90e2; --bg: #f0f2f5; }
+        body { font-family: 'Pretendard', sans-serif; padding: 20px; background: var(--bg); display: flex; justify-content: center; }
+        .container { background: white; padding: 25px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 100%; max-width: 600px; }
+        
+        textarea { width: 100%; height: 120px; padding: 12px; border: 1px solid #ddd; border-radius: 10px; resize: none; box-sizing: border-box; font-size: 16px; }
+        
+        .setting-section { margin: 20px 0; background: #fafafa; padding: 15px; border-radius: 10px; border: 1px solid #eee; }
+        .prob-control { display: flex; align-items: center; gap: 10px; margin-bottom: 15px; }
+        input[type="range"] { flex: 1; }
+
+        .type-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .type-item { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+
+        .btn-group { display: flex; gap: 10px; margin-top: 20px; }
+        button { flex: 1; padding: 15px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.2s; font-size: 16px; }
+        .gen-btn { background: var(--primary); color: white; }
+        .copy-btn { background: #34c759; color: white; }
+        button:active { transform: scale(0.98); }
+
+        #result { margin-top: 20px; padding: 15px; background: #fffbe6; border: 1px dashed #ffe58f; border-radius: 10px; min-height: 80px; white-space: pre-wrap; word-break: break-all; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>⌨️ 맞춤형 오타 생성기</h2>
+    <textarea id="input" placeholder="오타를 낼 문장을 입력하세요..."></textarea>
+
+    <div class="setting-section">
+        <div class="prob-control">
+            <span>확률: <strong id="prob-display">15%</strong></span>
+            <input type="range" id="probability" min="1" max="50" value="15">
+        </div>
+        
+        <div class="type-grid">
+            <label class="type-item"><input type="checkbox" id="neighbor" checked> 인접 키 (ㄱ→ㅎ)</label>
+            <label class="type-item"><input type="checkbox" id="transposition" checked> 전치 (위치 바꿈)</label>
+            <label class="type-item"><input type="checkbox" id="double" checked> 중복 (글자 반복)</label>
+            <label class="type-item"><input type="checkbox" id="omission" checked> 생략 (글자 빠짐)</label>
+        </div>
+    </div>
+
+    <div class="btn-group">
+        <button class="gen-btn" onclick="generate()">오타 생성</button>
+        <button class="copy-btn" onclick="copyResult()">복사하기</button>
+    </div>
+
+    <div id="result">결과가 여기에 표시됩니다.</div>
+</div>
+
+<script>
+    const neighborMap = {
+        'ㄱ': 'ㄴ', 'ㄴ': 'ㅁ', 'ㄷ': 'ㄹ', 'ㄹ': 'ㅎ', 'ㅁ': 'ㄴ', 
+        'ㅂ': 'ㅈ', 'ㅅ': 'ㅇ', 'ㅇ': 'ㄴ', 'ㅈ': 'ㄷ', 'ㅎ': 'ㅗ',
+        'ㅏ': 'ㅓ', 'ㅓ': 'ㅏ', 'ㅗ': 'ㅜ', 'ㅜ': 'ㅗ', 'ㅣ': 'ㅏ'
+    };
+
+    const probInput = document.getElementById('probability');
+    probInput.oninput = () => document.getElementById('prob-display').innerText = probInput.value + "%";
+
+    function generate() {
+        const text = document.getElementById('input').value;
+        const prob = probInput.value / 100;
+        const chars = text.split('');
+        let output = [];
+
+        for (let i = 0; i < chars.length; i++) {
+            let char = chars[i];
+            let rand = Math.random();
+
+            if (rand < prob && char !== ' ') {
+                const activeTypes = [];
+                if(document.getElementById('neighbor').checked) activeTypes.push('neighbor');
+                if(document.getElementById('transposition').checked) activeTypes.push('transposition');
+                if(document.getElementById('double').checked) activeTypes.push('double');
+                if(document.getElementById('omission').checked) activeTypes.push('omission');
+
+                if (activeTypes.length > 0) {
+                    const type = activeTypes[Math.floor(Math.random() * activeTypes.length)];
+
+                    switch(type) {
+                        case 'neighbor': // 인접 키
+                            output.push(neighborMap[char] || char);
+                            break;
+                        case 'transposition': // 전치
+                            if (i < chars.length - 1) {
+                                output.push(chars[i+1]);
+                                output.push(chars[i]);
+                                i++; 
+                                continue;
+                            }
+                            output.push(char);
+                            break;
+                        case 'double': // 중복
+                            output.push(char);
+                            output.push(char);
+                            break;
+                        case 'omission': // 생략
+                            // 아무것도 push하지 않음
+                            break;
+                    }
+                    continue;
+                }
+            }
+            output.push(char);
+        }
+        document.getElementById('result').innerText = output.join('') || "텍스트를 입력해주세요!";
+    }
+
+    function copyResult() {
+        const res = document.getElementById('result').innerText;
+        navigator.clipboard.writeText(res);
+        alert("복사되었습니다!");
+    }
+</script>
+
+</body>
+</html>
